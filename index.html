@@ -19,14 +19,14 @@ button.secondary{background:#202c40;color:#eaf3ff;border:1px solid #34445c}butto
 </style>
 </head>
 <body><main>
-<header class="brand"><small>CONTROLE REMOTO</small><h1>GORE VR</h1><p>CONTROLE-GORE-VR · giroscópio do celular</p></header>
+<header class="brand"><small>CONTROLE REMOTO</small><h1>GORE VR</h1><p>Conecte este celular ao jogo GORE VR</p></header>
 <section class="panel">
 <span class="tag">CONECTAR AO JOGO</span>
-<label for="host">IP exibido no celular que está rodando o GORE VR</label>
+<label for="host">IP do celular que está rodando o GORE VR</label>
 <input id="host" placeholder="Ex.: 192.168.0.15" inputmode="decimal" autocomplete="off">
-<label for="key">Chave de conexão exibida no GORE VR</label>
-<input id="key" placeholder="Digite a chave" autocomplete="off" autocapitalize="characters">
-<button id="connect">CONECTAR</button>
+<label for="key">Chave de 6 dígitos exibida no GORE VR</label>
+<input id="key" placeholder="Ex.: 482193" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+<button id="connect">CONECTAR CELULAR COM CONTROLE GORE VR</button>
 <div class="status"><span id="dot" class="dot"></span><span id="status">Aguardando conexão</span></div>
 <p class="hint">Os dois celulares precisam estar na mesma rede Wi-Fi. Mantenha esta página aberta durante o jogo.</p>
 </section>
@@ -46,17 +46,19 @@ button.secondary{background:#202c40;color:#eaf3ff;border:1px solid #34445c}butto
 (()=>{
 const $=id=>document.getElementById(id);let peer=null,conn=null,gyroOn=false,last={alpha:0,beta:0,gamma:0},move='stop',sendTimer=null;
 function status(s,ok=false){$('status').textContent=s;$('dot').classList.toggle('ok',ok)}
-function peerId(ip,key){return 'gore-'+ip.trim().toLowerCase().replace(/[^a-z0-9]/g,'-')+'-'+key.trim().toLowerCase().replace(/[^a-z0-9]/g,'')}
+function peerId(ip,key){return 'gore-'+ip.trim().toLowerCase().replace(/[^a-z0-9]/g,'-')+'-'+key.trim()}
 function send(){if(conn&&conn.open)conn.send({type:'controller',orientation:last,movement:move,ts:Date.now()})}
 async function connect(){
 const ip=$('host').value.trim(),key=$('key').value.trim();
-if(!ip||!key){status('Informe o IP e a chave.');return}
-if(!window.Peer){status('Não foi possível carregar o serviço de conexão.');return}
+if(!ip||!/^[0-9]{6}$/.test(key)){status('Erro: confira o IP e digite a chave correta de 6 dígitos.');return}
+if(!window.Peer){status('Erro: serviço indisponível. Verifique sua internet e tente novamente.');return}
 $('connect').disabled=true;status('Conectando…');
 try{
 peer=new Peer();
-peer.on('open',()=>{conn=peer.connect(peerId(ip,key),{reliable:true});conn.on('open',()=>{status('Controle conectado!',true);$('controls').classList.add('show');$('gyro').disabled=false;sendTimer=setInterval(send,40);$('connect').disabled=false});conn.on('close',()=>{status('Conexão encerrada.');$('controls').classList.remove('show')});conn.on('error',e=>status('Falha na conexão: '+e.type))});
-peer.on('error',e=>{status('Erro de conexão: '+e.type);$('connect').disabled=false});
+let settled=false;const fail=()=>{if(settled)return;settled=true;status('Erro de conexão. Verifique se o IP, a porta e a chave de 6 dígitos estão corretos.');$('connect').disabled=false;$('controls').classList.remove('show')};
+const timeout=setTimeout(fail,12000);
+peer.on('open',()=>{conn=peer.connect(peerId(ip,key),{reliable:true});conn.on('open',()=>{if(settled)return;settled=true;clearTimeout(timeout);status('Conectado com sucesso!',true);$('controls').classList.add('show');$('gyro').disabled=false;sendTimer=setInterval(send,40);$('connect').disabled=false});conn.on('close',()=>{status('Conexão encerrada. Verifique o IP, a porta ou a chave.');$('controls').classList.remove('show')});conn.on('error',fail)});
+peer.on('error',fail);
 }catch(e){status('Não foi possível conectar.');$('connect').disabled=false}
 }
 function orientation(e){last={alpha:Number(e.alpha)||0,beta:Number(e.beta)||0,gamma:Number(e.gamma)||0}}
