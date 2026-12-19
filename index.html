@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#080b12">
+<title>CONTROLE GORE VR</title>
+<style>
+:root{color-scheme:dark;--bg:#080b12;--panel:#111827;--line:#253247;--cyan:#43e7ff;--violet:#9b78ff;--muted:#9aa8bd}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#20304c 0,transparent 55%),var(--bg);color:#f4f7ff;font:16px system-ui,Arial;min-height:100vh}
+main{width:min(560px,100%);margin:auto;padding:24px 18px 36px}.brand{text-align:center;margin:8px 0 22px}.brand small{letter-spacing:.28em;color:var(--cyan);font-weight:800}.brand h1{font-size:clamp(28px,8vw,40px);margin:7px 0 3px;letter-spacing:.04em}.brand p{margin:0;color:var(--muted);font-size:13px}
+.panel{background:linear-gradient(150deg,#151f30,#0e1420);border:1px solid var(--line);border-radius:20px;padding:18px;margin:14px 0;box-shadow:0 12px 35px #0005}
+label{display:block;color:#c8d4e6;font-size:13px;font-weight:700;margin:12px 0 7px}input{width:100%;padding:15px;border-radius:12px;border:1px solid #34445c;background:#080e18;color:white;font-size:17px;outline:none}input:focus{border-color:var(--cyan)}
+button{border:0;border-radius:14px;padding:15px 18px;font-weight:800;font-size:15px;color:#061018;background:linear-gradient(100deg,var(--cyan),#83baff);width:100%;margin-top:14px;touch-action:manipulation}
+button.secondary{background:#202c40;color:#eaf3ff;border:1px solid #34445c}button:disabled{opacity:.4}
+.status{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:13px;margin-top:12px}.dot{width:9px;height:9px;border-radius:50%;background:#68758a}.dot.ok{background:#4de39a;box-shadow:0 0 12px #4de39a}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:290px;margin:15px auto 5px}.move{height:68px;margin:0;font-size:23px;background:#1b2940;color:white;border:1px solid #344a69}.move.active{background:var(--cyan);color:#061018}.empty{visibility:hidden}
+.controls{display:none}.controls.show{display:block}.hint{font-size:12px;line-height:1.5;color:var(--muted);margin:10px 0 0}.tag{display:inline-block;padding:5px 9px;border-radius:20px;background:#102b37;color:var(--cyan);font-size:11px;font-weight:800;letter-spacing:.08em}
+</style>
+</head>
+<body><main>
+<header class="brand"><small>CONTROLE REMOTO</small><h1>GORE VR</h1><p>CONTROLE-GORE-VR · giroscópio do celular</p></header>
+<section class="panel">
+<span class="tag">CONECTAR AO JOGO</span>
+<label for="host">IP exibido no celular que está rodando o GORE VR</label>
+<input id="host" placeholder="Ex.: 192.168.0.15" inputmode="decimal" autocomplete="off">
+<label for="key">Chave de conexão exibida no GORE VR</label>
+<input id="key" placeholder="Digite a chave" autocomplete="off" autocapitalize="characters">
+<button id="connect">CONECTAR</button>
+<div class="status"><span id="dot" class="dot"></span><span id="status">Aguardando conexão</span></div>
+<p class="hint">Os dois celulares precisam estar na mesma rede Wi-Fi. Mantenha esta página aberta durante o jogo.</p>
+</section>
+<section class="panel controls" id="controls">
+<span class="tag">MOVIMENTO</span>
+<div class="grid">
+<button class="move empty" tabindex="-1"> </button><button class="move" data-move="forward">▲</button><button class="move empty" tabindex="-1"> </button>
+<button class="move" data-move="left">◀</button><button class="move" data-move="back">▼</button><button class="move" data-move="right">▶</button>
+</div>
+<button class="secondary" id="center">PARAR MOVIMENTO</button>
+<p class="hint">Incline o celular para enviar a orientação do giroscópio. Use as setas para caminhar.</p>
+</section>
+<button class="secondary" id="gyro" disabled>ATIVAR GIroscópio</button>
+</main>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);let peer=null,conn=null,gyroOn=false,last={alpha:0,beta:0,gamma:0},move='stop',sendTimer=null;
+function status(s,ok=false){$('status').textContent=s;$('dot').classList.toggle('ok',ok)}
+function peerId(ip,key){return 'gore-'+ip.trim().toLowerCase().replace(/[^a-z0-9]/g,'-')+'-'+key.trim().toLowerCase().replace(/[^a-z0-9]/g,'')}
+function send(){if(conn&&conn.open)conn.send({type:'controller',orientation:last,movement:move,ts:Date.now()})}
+async function connect(){
+const ip=$('host').value.trim(),key=$('key').value.trim();
+if(!ip||!key){status('Informe o IP e a chave.');return}
+if(!window.Peer){status('Não foi possível carregar o serviço de conexão.');return}
+$('connect').disabled=true;status('Conectando…');
+try{
+peer=new Peer();
+peer.on('open',()=>{conn=peer.connect(peerId(ip,key),{reliable:true});conn.on('open',()=>{status('Controle conectado!',true);$('controls').classList.add('show');$('gyro').disabled=false;sendTimer=setInterval(send,40);$('connect').disabled=false});conn.on('close',()=>{status('Conexão encerrada.');$('controls').classList.remove('show')});conn.on('error',e=>status('Falha na conexão: '+e.type))});
+peer.on('error',e=>{status('Erro de conexão: '+e.type);$('connect').disabled=false});
+}catch(e){status('Não foi possível conectar.');$('connect').disabled=false}
+}
+function orientation(e){last={alpha:Number(e.alpha)||0,beta:Number(e.beta)||0,gamma:Number(e.gamma)||0}}
+async function enableGyro(){
+try{
+if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){
+const p=await DeviceOrientationEvent.requestPermission();if(p!=='granted'){status('Permissão do giroscópio negada.');return}
+}
+window.addEventListener('deviceorientation',orientation,true);gyroOn=true;$('gyro').textContent='GIroscópio ATIVADO';status('Giroscópio ativo',!!(conn&&conn.open));
+}catch(e){status('Este navegador não liberou o giroscópio.')}
+}
+$('connect').addEventListener('click',connect);$('gyro').addEventListener('click',enableGyro);
+document.querySelectorAll('[data-move]').forEach(b=>{
+const start=e=>{e.preventDefault();move=b.dataset.move;b.classList.add('active');send()};
+const end=e=>{e.preventDefault();move='stop';b.classList.remove('active');send()};
+b.addEventListener('pointerdown',start);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,end));
+});
+$('center').addEventListener('click',()=>{move='stop';document.querySelectorAll('.move').forEach(b=>b.classList.remove('active'));send()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){move='stop';send()}});
+})();
+</script></body></html>
