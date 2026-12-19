@@ -22,7 +22,7 @@ button.secondary{background:#202c40;color:#eaf3ff;border:1px solid #34445c}butto
 <header class="brand"><small>CONTROLE REMOTO</small><h1>GORE VR</h1><p>Conecte este celular ao jogo GORE VR</p></header>
 <section class="panel">
 <span class="tag">CONECTAR AO JOGO</span>
-<label for="host">IP do celular que está rodando o GORE VR</label>
+<label for="host">IP (não é necessário para esta conexão)</label>
 <input id="host" placeholder="Ex.: 192.168.0.15" inputmode="decimal" autocomplete="off">
 <label for="key">Chave de 6 dígitos exibida no GORE VR</label>
 <input id="key" placeholder="Ex.: 482193" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
@@ -46,11 +46,11 @@ button.secondary{background:#202c40;color:#eaf3ff;border:1px solid #34445c}butto
 (()=>{
 const $=id=>document.getElementById(id);let peer=null,conn=null,gyroOn=false,last={alpha:0,beta:0,gamma:0},move='stop',sendTimer=null;
 function status(s,ok=false){$('status').textContent=s;$('dot').classList.toggle('ok',ok)}
-function peerId(ip,key){return 'gore-'+ip.trim().toLowerCase().replace(/[^a-z0-9]/g,'-')+'-'+key.trim()}
+function peerId(ip,key){return 'gore-'+key.trim()}
 function send(){if(conn&&conn.open)conn.send({type:'controller',orientation:last,movement:move,ts:Date.now()})}
 async function connect(){
 const ip=$('host').value.trim(),key=$('key').value.trim();
-if(!ip||!/^[0-9]{6}$/.test(key)){status('Erro: confira o IP e digite a chave correta de 6 dígitos.');return}
+if(!/^[0-9]{6}$/.test(key)){status('Erro: digite a chave correta de 6 dígitos exibida no GORE VR.');return}
 if(!window.Peer){status('Erro: serviço indisponível. Verifique sua internet e tente novamente.');return}
 $('connect').disabled=true;status('Conectando…');
 try{
