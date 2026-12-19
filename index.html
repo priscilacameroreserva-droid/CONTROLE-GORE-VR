@@ -14,7 +14,7 @@ label{display:block;color:#c8d4e6;font-size:13px;font-weight:700;margin:12px 0 7
 button{border:0;border-radius:14px;padding:15px 18px;font-weight:800;font-size:15px;color:#061018;background:linear-gradient(100deg,var(--cyan),#83baff);width:100%;margin-top:14px;touch-action:manipulation}
 button.secondary{background:#202c40;color:#eaf3ff;border:1px solid #34445c}button:disabled{opacity:.4}
 .status{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:13px;margin-top:12px}.dot{width:9px;height:9px;border-radius:50%;background:#68758a}.dot.ok{background:#4de39a;box-shadow:0 0 12px #4de39a}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:290px;margin:15px auto 5px}.move{height:68px;margin:0;font-size:23px;background:#1b2940;color:white;border:1px solid #344a69}.move.active{background:var(--cyan);color:#061018}.empty{visibility:hidden}
+.action{background:linear-gradient(100deg,#9b78ff,#43e7ff);color:#071018;font-size:16px;min-height:58px;touch-action:none;user-select:none}.action.pressed{filter:brightness(1.35);transform:scale(.98)}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:290px;margin:15px auto 5px}.move{height:68px;margin:0;font-size:23px;background:#1b2940;color:white;border:1px solid #344a69}.move.active{background:var(--cyan);color:#061018}.empty{visibility:hidden}
 .controls{display:none}.controls.show{display:block}.hint{font-size:12px;line-height:1.5;color:var(--muted);margin:10px 0 0}.tag{display:inline-block;padding:5px 9px;border-radius:20px;background:#102b37;color:var(--cyan);font-size:11px;font-weight:800;letter-spacing:.08em}
 </style>
 </head>
@@ -34,7 +34,7 @@ button.secondary{background:#202c40;color:#eaf3ff;border:1px solid #34445c}butto
 <button class="move empty" tabindex="-1"> </button><button class="move" data-move="forward">▲</button><button class="move empty" tabindex="-1"> </button>
 <button class="move" data-move="left">◀</button><button class="move" data-move="back">▼</button><button class="move" data-move="right">▶</button>
 </div>
-<button class="secondary" id="center">PARAR MOVIMENTO</button>
+<button class="secondary" id="fullscreen">TELA CHEIA</button>\n<button class="secondary" id="center">PARAR MOVIMENTO</button>
 <p class="hint">Incline o celular para enviar a orientação do giroscópio. Use as setas para caminhar.</p>
 </section>
 <button class="secondary" id="gyro" disabled>ATIVAR GIroscópio</button>
@@ -42,10 +42,10 @@ button.secondary{background:#202c40;color:#eaf3ff;border:1px solid #34445c}butto
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 (()=>{
-const $=id=>document.getElementById(id);let peer=null,conn=null,gyroOn=false,last={alpha:0,beta:0,gamma:0},move='stop',sendTimer=null;
+const $=id=>document.getElementById(id);let peer=null,conn=null,gyroOn=false,last={alpha:0,beta:0,gamma:0},move='stop',sendTimer=null,grabHeld=false;
 function status(s,ok=false){$('status').textContent=s;$('dot').classList.toggle('ok',ok)}
 function peerId(key){return 'gore-'+key.trim()}
-function send(){if(conn&&conn.open)conn.send({type:'controller',orientation:last,movement:move,ts:Date.now()})}
+function send(action=''){if(conn&&conn.open)conn.send({type:'controller',orientation:last,movement:move,action,ts:Date.now()})}
 async function connect(){
 const key=$('key').value.trim();
 if(!/^[0-9]{6}$/.test(key)){status('Erro: digite a chave correta de 6 dígitos exibida no GORE VR.');return}
@@ -74,7 +74,7 @@ const start=e=>{e.preventDefault();move=b.dataset.move;b.classList.add('active')
 const end=e=>{e.preventDefault();move='stop';b.classList.remove('active');send()};
 b.addEventListener('pointerdown',start);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,end));
 });
-$('center').addEventListener('click',()=>{move='stop';document.querySelectorAll('.move').forEach(b=>b.classList.remove('active'));send()});
+$('center').addEventListener('click',()=>{move='stop';document.querySelectorAll('.move').forEach(b=>b.classList.remove('active'));send()});\nconst grab=$('grab');\nconst grabStart=e=>{e.preventDefault();if(grabHeld)return;grabHeld=true;grab.classList.add('pressed');send('hand_show')};\nconst grabEnd=e=>{if(!grabHeld)return;e.preventDefault();grabHeld=false;grab.classList.remove('pressed');send('hand_pull')};\ngrab.addEventListener('pointerdown',grabStart);['pointerup','pointercancel','pointerleave'].forEach(ev=>grab.addEventListener(ev,grabEnd));\n$('fullscreen').addEventListener('click',async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen()}catch(e){status('Tela cheia não disponível neste navegador.')}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){move='stop';send()}});
 })();
 </script></body></html>
