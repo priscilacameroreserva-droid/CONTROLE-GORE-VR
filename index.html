@@ -29,12 +29,15 @@ button.secondary{background:#202c40;color:#eaf3ff;border:1px solid #34445c}butto
 <p class="hint">Os dois celulares precisam de internet. Mantenha esta página aberta durante o jogo.</p>
 </section>
 <section class="panel controls" id="controls">
+<span class="tag">INTERAÇÃO</span>
+<button class="action" id="grab">SEGURAR E PUXAR</button>
 <span class="tag">MOVIMENTO</span>
 <div class="grid">
 <button class="move empty" tabindex="-1"> </button><button class="move" data-move="forward">▲</button><button class="move empty" tabindex="-1"> </button>
 <button class="move" data-move="left">◀</button><button class="move" data-move="back">▼</button><button class="move" data-move="right">▶</button>
 </div>
-<button class="secondary" id="fullscreen">TELA CHEIA</button>\n<button class="secondary" id="center">PARAR MOVIMENTO</button>
+<button class="secondary" id="fullscreen">TELA CHEIA</button>
+<button class="secondary" id="center">PARAR MOVIMENTO</button>
 <p class="hint">Incline o celular para enviar a orientação do giroscópio. Use as setas para caminhar.</p>
 </section>
 <button class="secondary" id="gyro" disabled>ATIVAR GIroscópio</button>
@@ -74,7 +77,12 @@ const start=e=>{e.preventDefault();move=b.dataset.move;b.classList.add('active')
 const end=e=>{e.preventDefault();move='stop';b.classList.remove('active');send()};
 b.addEventListener('pointerdown',start);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,end));
 });
-$('center').addEventListener('click',()=>{move='stop';document.querySelectorAll('.move').forEach(b=>b.classList.remove('active'));send()});\nconst grab=$('grab');\nconst grabStart=e=>{e.preventDefault();if(grabHeld)return;grabHeld=true;grab.classList.add('pressed');send('hand_show')};\nconst grabEnd=e=>{if(!grabHeld)return;e.preventDefault();grabHeld=false;grab.classList.remove('pressed');send('hand_pull')};\ngrab.addEventListener('pointerdown',grabStart);['pointerup','pointercancel','pointerleave'].forEach(ev=>grab.addEventListener(ev,grabEnd));\n$('fullscreen').addEventListener('click',async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen()}catch(e){status('Tela cheia não disponível neste navegador.')}});
+$('center').addEventListener('click',()=>{move='stop';document.querySelectorAll('.move').forEach(b=>b.classList.remove('active'));send()});
+const grab=$('grab');
+const grabStart=e=>{e.preventDefault();if(grabHeld)return;grabHeld=true;grab.classList.add('pressed');send('hand_show')};
+const grabEnd=e=>{if(!grabHeld)return;e.preventDefault();grabHeld=false;grab.classList.remove('pressed');send('hand_pull')};
+grab.addEventListener('pointerdown',grabStart);['pointerup','pointercancel','pointerleave'].forEach(ev=>grab.addEventListener(ev,grabEnd));
+$('fullscreen').addEventListener('click',async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen()}catch(e){status('Tela cheia não disponível neste navegador.')}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){move='stop';send()}});
 })();
 </script></body></html>
